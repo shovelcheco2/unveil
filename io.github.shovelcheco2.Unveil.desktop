@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Unveil
+Comment=Prévia rápida de arquivos
+Exec=unveil -- %U
+Icon=io.github.shovelcheco2.Unveil
+Terminal=false
+NoDisplay=true
+Categories=Utility;GTK;
+StartupNotify=true

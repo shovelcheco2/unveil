@@ -1,0 +1,6 @@
+#!/bin/sh
+# Selected URIs are percent-encoded, so splitting on newlines is safe for any file name.
+IFS='
+'
+set -f
+exec "$HOME/.local/bin/unveil" -- $NAUTILUS_SCRIPT_SELECTED_URIS

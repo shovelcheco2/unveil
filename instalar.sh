@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_ID="io.github.shovelcheco2.Unveil"
+TARBALL="https://github.com/shovelcheco2/unveil/archive/refs/heads/main.tar.gz"
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+BIN="$HOME/.local/bin"
+SCRIPT="$DATA/nautilus/scripts/Unveil"
+
+if [[ "${1:-}" == "--remover" ]]; then
+  gapplication action "$APP_ID" quit 2>/dev/null || true
+  rm -rf "$DATA/unveil"
+  rm -f "$BIN/unveil" "$SCRIPT" \
+        "$DATA/applications/$APP_ID.desktop" \
+        "$DATA/icons/hicolor/scalable/apps/$APP_ID.svg"
+  update-desktop-database "$DATA/applications" 2>/dev/null || true
+  echo "Unveil removido."
+  exit 0
+fi
+
+deps_ok() {
+  /usr/bin/python3 - 2>/dev/null <<'PY'
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+gi.require_version("Gly", "2")
+from gi.repository import Adw, Gly, Gtk
+assert (Gtk.get_major_version(), Gtk.get_minor_version()) >= (4, 14)
+assert (Adw.get_major_version(), Adw.get_minor_version()) >= (1, 6)
+PY
+}
+
+if ! deps_ok; then
+  . /etc/os-release 2>/dev/null || true
+  echo "Faltam dependências: PyGObject, GTK 4.14+, libadwaita 1.6+ e Glycin 2. Instale com:" >&2
+  case " ${ID:-} ${ID_LIKE:-} " in
+    *" debian "*|*" ubuntu "*) echo "  sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gly-2" >&2 ;;
+    *" fedora "*) echo "  sudo dnf install python3-gobject gtk4 libadwaita glycin-libs" >&2 ;;
+    *" arch "*) echo "  sudo pacman -S python-gobject gtk4 libadwaita glycin" >&2 ;;
+    *) echo "  (veja a seção Requisitos do README)" >&2 ;;
+  esac
+  echo "Depois rode este instalador de novo." >&2
+  exit 1
+fi
+
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
+if [[ ! -d "$SRC/unveil" ]]; then
+  SRC="$(mktemp -d)"
+  trap 'rm -rf "$SRC"' EXIT
+  curl -fsSL "$TARBALL" | tar xz -C "$SRC" --strip-components=1
+fi
+
+gapplication action "$APP_ID" quit 2>/dev/null || true
+rm -rf "$DATA/unveil"
+mkdir -p "$DATA/unveil"
+cp -r "$SRC/unveil" "$DATA/unveil/"
+find "$DATA/unveil" -name __pycache__ -prune -exec rm -rf {} +
+install -Dm755 "$SRC/unveil.sh" "$BIN/unveil"
+install -Dm755 "$SRC/integrations/nautilus/Unveil" "$SCRIPT"
+install -Dm644 "$SRC/$APP_ID.desktop" "$DATA/applications/$APP_ID.desktop"
+install -Dm644 "$SRC/$APP_ID.svg" "$DATA/icons/hicolor/scalable/apps/$APP_ID.svg"
+update-desktop-database "$DATA/applications" 2>/dev/null || true
+
+echo "Unveil instalado."
+echo "No Nautilus: clique com o botão direito num arquivo → Scripts → Unveil."
+echo "No terminal: unveil ARQUIVO…"

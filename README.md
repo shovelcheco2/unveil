@@ -31,7 +31,7 @@ abrir o aplicativo dele. Espaço de novo fecha.
 
 | Documento | Planilha |
 | --- | --- |
-| ![Documento do Word com título, parágrafos e uma tabela de valores](docs/documento.png) | ![Planilha de orçamento mensal com letras nas colunas e números nas linhas](docs/planilha.png) |
+| ![Documento do Word com título, parágrafos e uma tabela de valores em grade](docs/documento.png) | ![Planilha de orçamento mensal com letras nas colunas e números nas linhas](docs/planilha.png) |
 
 ## Instalação
 

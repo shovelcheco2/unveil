@@ -18,7 +18,7 @@ abrir o aplicativo dele. Espaço de novo fecha.
 - Documentos, planilhas e apresentações do Office e do LibreOffice (docx, xlsx, pptx, odt, ods, odp) com o texto e as tabelas, sem precisar do LibreOffice instalado
 - Vídeo e áudio tocando na hora
 - Fontes com amostra em vários tamanhos
-- Arquivos ZIP e TAR com a lista do conteúdo
+- Arquivos ZIP, TAR, RAR, 7z e imagens ISO com a lista do conteúdo
 - Pastas com o número de itens e o tamanho total
 
 | PDF | Código |
@@ -82,7 +82,8 @@ dos plugins extras da distro (`gstreamer1.0-libav` no Ubuntu).
 ## Limitações
 
 - Documentos do Office aparecem só com o texto e as tabelas, sem o layout, imagens e gráficos. Planilhas mostram as primeiras 200 linhas e 40 colunas, com o valor calculado na última vez que o arquivo foi salvo
-- Formatos antigos do Office (doc, xls, ppt), RAR e 7z ainda mostram só nome, tipo, tamanho e data
+- Formatos antigos do Office (doc, xls, ppt) ainda mostram só nome, tipo, tamanho e data
+- RAR e 7z com os nomes dos arquivos protegidos por senha não abrem
 - Só arquivos locais
 - O Unveil ocupa o lugar do Sushi (`gnome-sushi`), a prévia padrão do GNOME. Foi testado sem o Sushi instalado
 - A tecla Espaço usa uma interface interna do Nautilus, testada no GNOME 50. Se uma versão futura mudar, o menu Scripts → Unveil continua funcionando

@@ -10,9 +10,10 @@ from gi.repository import Gio, GLib, Gtk, Pango
 
 from unveil.core import worker
 from unveil.core.fileinfo import PreviewError
+from unveil.providers import libarchive
 
 MAX_ENTRIES = 5000
-# Compressed tars must be decompressed to be listed; stop early on huge ones.
+# Compressed tars and solid archives must be decompressed to be listed; stop early on huge ones.
 TIME_LIMIT = 2.0
 SIZE = (620, 520)
 
@@ -21,6 +22,9 @@ TAR_TYPES = ("application/x-tar", "application/x-compressed-tar",
              "application/x-bzip2-compressed-tar", "application/x-bzip-compressed-tar",
              "application/x-xz-compressed-tar", "application/x-zstd-compressed-tar",
              "application/x-lzma-compressed-tar")
+LIBARCHIVE_TYPES = ("application/vnd.rar", "application/x-rar", "application/x-7z-compressed",
+                    "application/vnd.efi.iso", "application/x-cd-image",
+                    "application/vnd.ms-cab-compressed")
 
 
 @dataclass(frozen=True)
@@ -84,6 +88,12 @@ def list_tar(path, cancellable):
             yield name, member.size, member.isdir()
 
 
+def list_libarchive(path, cancellable):
+    for member in libarchive.entries(path):
+        worker.check(cancellable)
+        yield member
+
+
 def read(info, cancellable, lister):
     deadline = time.monotonic() + TIME_LIMIT
     entries, files, total = [], 0, 0
@@ -98,7 +108,7 @@ def read(info, cancellable, lister):
             if time.monotonic() > deadline:
                 complete = False
                 break
-    except (zipfile.BadZipFile, tarfile.TarError, EOFError, OSError) as error:
+    except (zipfile.BadZipFile, tarfile.TarError, libarchive.ArchiveError, EOFError, OSError) as error:
         if not entries:
             raise PreviewError("Não foi possível ler o arquivo compactado. Ele pode estar corrompido ou protegido.") from error
         complete = False
@@ -112,6 +122,8 @@ class ArchiveProvider:
             return list_zip
         if mime in TAR_TYPES:
             return list_tar
+        if mime in LIBARCHIVE_TYPES and libarchive.library():
+            return list_libarchive
         return None
 
     def can_handle(self, info):

@@ -6,6 +6,7 @@ import cairo
 import pytest
 from gi.repository import Gio, GLib
 
+from compactados import rar, seven_zip
 from imagens import png
 from unveil.core import fileinfo
 from unveil.core.model import Card
@@ -138,6 +139,28 @@ def test_tar_gz(tmp_path, wait):
         archive.add(source, arcname="a.txt")
     content, _ = preview(tmp_path / "pacote.tar.gz", wait)
     assert content.entries == (("a.txt", 10),)
+
+
+def test_7z(tmp_path, wait):
+    seven_zip(tmp_path / "pacote.7z", {".": None, "pasta": None, "pasta/a.txt": b"a" * 100, "b.txt": b"b" * 50})
+    content, _ = preview(tmp_path / "pacote.7z", wait)
+    assert isinstance(content, ArchivePreview)
+    assert sorted(content.entries) == [("b.txt", 50), ("pasta/", 0), ("pasta/a.txt", 100)]
+    assert (content.files, content.total) == (2, 150)
+
+
+def test_rar(tmp_path, wait):
+    rar(tmp_path / "pacote.rar", {"pasta": None, "pasta/a.txt": b"a" * 100})
+    content, _ = preview(tmp_path / "pacote.rar", wait)
+    assert content.entries == (("pasta/", 0), ("pasta/a.txt", 100))
+    assert content.files == 1
+
+
+def test_corrupted_rar(tmp_path, wait):
+    (tmp_path / "ruim.rar").write_bytes(b"Rar!\x1a\x07\x00lixo")
+    content, error = preview(tmp_path / "ruim.rar", wait)
+    assert content is None
+    assert "corrompido" in str(error)
 
 
 def test_corrupted_zip(tmp_path, wait):

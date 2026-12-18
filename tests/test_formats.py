@@ -14,6 +14,7 @@ from unveil.providers.archive import ArchivePreview
 from unveil.providers.font import FontPreview
 from unveil.providers.image import ImagePreview, VECTOR_SIDE
 from unveil.providers.media import MediaPreview
+from unveil.providers.office import OfficeProvider
 from unveil.providers.pdf import PdfPreview, render
 from unveil.providers.text import MAX_BYTES, TextPreview
 
@@ -149,7 +150,7 @@ def test_corrupted_zip(tmp_path, wait):
 def test_office_files_are_not_listed_as_zip(tmp_path, wait):
     with zipfile.ZipFile(tmp_path / "texto.docx", "w") as archive:
         archive.writestr("word/document.xml", "<x/>")
-    assert pick(default_providers(), describe(tmp_path / "texto.docx", wait)) is None
+    assert isinstance(pick(default_providers(), describe(tmp_path / "texto.docx", wait)), OfficeProvider)
 
 
 def test_font(tmp_path, wait):

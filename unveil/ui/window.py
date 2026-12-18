@@ -22,6 +22,8 @@ CARD_SIZE = (560, 260)
 
 CSS = """
 .unveil-name { font-size: 1.4em; font-weight: bold; }
+.unveil-sheet > label { padding: 3px 10px; border-right: 1px solid alpha(currentColor, 0.1);
+                        border-bottom: 1px solid alpha(currentColor, 0.1); }
 """
 
 

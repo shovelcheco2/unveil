@@ -35,14 +35,15 @@ class TextPreview:
                               wrap_mode=Gtk.WrapMode.WORD_CHAR,
                               top_margin=12, bottom_margin=12, left_margin=6, right_margin=12)
         scroll = Gtk.ScrolledWindow(child=view, vexpand=True)
-        if not self.truncated:
-            return scroll
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.append(scroll)
-        box.append(Gtk.Label(label="Mostrando só o começo do arquivo.", margin_top=6,
-                             margin_bottom=6, css_classes=["dim-label", "caption"],
-                             ellipsize=Pango.EllipsizeMode.END))
-        return box
+        return with_note(scroll, "Mostrando só o começo do arquivo.") if self.truncated else scroll
+
+
+def with_note(child, note):
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    box.append(child)
+    box.append(Gtk.Label(label=note, margin_top=6, margin_bottom=6,
+                         css_classes=["dim-label", "caption"], ellipsize=Pango.EllipsizeMode.END))
+    return box
 
 
 def read(info, cancellable):

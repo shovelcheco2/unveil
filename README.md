@@ -15,6 +15,7 @@ abrir o aplicativo dele. Espaço de novo fecha.
 - Imagens nos formatos que o GNOME entende: JPEG, PNG, WebP, AVIF, HEIF, GIF, TIFF e outros, com SVG nítido em qualquer tamanho
 - PDF com todas as páginas
 - Texto e código com destaque de sintaxe
+- Documentos, planilhas e apresentações do Office e do LibreOffice (docx, xlsx, pptx, odt, ods, odp) com o texto e as tabelas, sem precisar do LibreOffice instalado
 - Vídeo e áudio tocando na hora
 - Fontes com amostra em vários tamanhos
 - Arquivos ZIP e TAR com a lista do conteúdo
@@ -80,7 +81,8 @@ dos plugins extras da distro (`gstreamer1.0-libav` no Ubuntu).
 
 ## Limitações
 
-- Documentos do Office, RAR e 7z ainda mostram só nome, tipo, tamanho e data
+- Documentos do Office aparecem só com o texto e as tabelas, sem o layout, imagens e gráficos. Planilhas mostram as primeiras 200 linhas e 40 colunas, com o valor calculado na última vez que o arquivo foi salvo
+- Formatos antigos do Office (doc, xls, ppt), RAR e 7z ainda mostram só nome, tipo, tamanho e data
 - Só arquivos locais
 - O Unveil ocupa o lugar do Sushi (`gnome-sushi`), a prévia padrão do GNOME. Foi testado sem o Sushi instalado
 - A tecla Espaço usa uma interface interna do Nautilus, testada no GNOME 50. Se uma versão futura mudar, o menu Scripts → Unveil continua funcionando

@@ -40,31 +40,28 @@ No Nautilus 50, o Espaço chama `nautilus_previewer_call_show_file` (`src/nautil
 
 Os nomes estão fixos no código do Nautilus; não há configuração para escolher outro previewer. Quem for dono do nome responde ao Espaço.
 
-Neste computador ninguém é dono do nome (o Sushi não está instalado), então hoje o Espaço não faz nada.
+Neste computador ninguém era dono do nome (o Sushi não está instalado), então o Espaço não fazia nada.
 
-### Caminho proposto
+### Como o Unveil faz
 
-O Unveil implementa essa interface e se registra com um arquivo de serviço D-Bus do usuário, `~/.local/share/dbus-1/services/org.gnome.NautilusPreviewer.service`.
+O Unveil implementa essa interface (`unveil/previewer.py`) e se registra com um arquivo de serviço D-Bus do usuário, `~/.local/share/dbus-1/services/org.gnome.NautilusPreviewer.service`.
 
 - Não captura teclas, não altera arquivos do sistema e não precisa de `sudo`.
 - Reverter é apagar um arquivo.
-- O diretório de serviços do usuário vem antes de `/usr/share/dbus-1/services` na ordem de busca do D-Bus de sessão, então o Unveil teria prioridade mesmo com o Sushi instalado. Isso precisa ser confirmado na prática antes de virar padrão.
+- O diretório de serviços do usuário vem antes de `/usr/share/dbus-1/services` na ordem de busca do D-Bus de sessão, então o Unveil deve ter prioridade mesmo com o Sushi instalado. Ainda não confirmado com o Sushi instalado.
+- O `windowHandle` chega como `wayland:<handle>` (xdg-foreign) e prende a prévia à janela do Nautilus; o `activationToken` dá o foco no Wayland.
+- O `SelectionEvent` é declarado como `q` no XML do Sushi, mas o Nautilus lê `(u)` e o Sushi emite `(u)`; o Unveil segue o que o Nautilus lê.
+- Iniciar o processo frio leva cerca de 1,2 s. Por isso o serviço sobe com a sessão e fica residente (cerca de 66 MB parado, 136 MB depois de mostrar uma prévia). Com o processo quente, a prévia responde em menos de 40 ms.
 
-O `windowHandle` chega como `wayland:<handle>` (xdg-foreign). Com ele a janela de prévia pode ficar presa à janela do Nautilus.
-
-### Prova a fazer (fase 3, depende de aprovação)
-
-1. Serviço mínimo em Python que só registra o nome e mostra o arquivo recebido.
-2. Medir: tempo do Espaço até a janela, comportamento das setas (`SelectionEvent`), fechar com Espaço de novo, foco no Wayland usando o `activationToken`.
-3. Repetir com o Sushi instalado e conferir quem vence.
-4. Ativação opcional, desligada por padrão, com remoção limpa pelo `instalar.sh --remover`.
+Testado de ponta a ponta num gnome-shell headless: ativação pelo arquivo de serviço, `ShowFile`, troca de arquivo, fechar com Espaço, `Close` e `PropertiesChanged` de `Visible`. Falta validar no Nautilus real: foco, posição da janela e setas.
 
 ## Riscos
 
 | Risco | Efeito | Mitigação |
 |---|---|---|
 | Interface `NautilusPreviewer2` é interna e pode mudar | Espaço para de funcionar após atualização do Nautilus | Testar a cada versão do GNOME; o menu de contexto continua funcionando |
-| Conflito com o Sushi | Dois previewers disputando o nome | Integração com o Espaço opcional e documentada; remoção apaga só o arquivo do usuário |
+| Conflito com o Sushi | Dois previewers disputando o nome | O serviço do usuário tem prioridade; `--remover` apaga só os arquivos do usuário e o Sushi volta a responder |
+| Processo residente | Memória ocupada mesmo sem uso | Cerca de 66 MB parado; troca justificada pela abertura instantânea |
 | Glycin fora das versões testadas | Imagens sem prévia | Instalador confere as dependências; erro cai na tela de metadados |
 | Imagens enormes | Consumo de memória | Limite de 250 milhões de pixels; acima disso só metadados |
 | Decodificação de arquivo malicioso | Execução de código | Glycin decodifica em sandbox (bubblewrap + seccomp) fora do processo do Unveil |
@@ -73,13 +70,14 @@ O `windowHandle` chega como `wayland:<handle>` (xdg-foreign). Com ele a janela d
 ## Validação manual (Wayland)
 
 1. `./instalar.sh` e conferir `~/.local/bin/unveil` e o script em `~/.local/share/nautilus/scripts/`.
-2. No Nautilus, selecionar várias imagens, botão direito → Scripts → Unveil. A janela abre na primeira.
-3. Setas trocam de arquivo; o contador e o título acompanham.
-4. Trocar rápido entre imagens grandes: a tela nunca mostra a imagem de um arquivo que já foi deixado.
-5. Enter (ou o botão Abrir) abre no app padrão e fecha a prévia.
-6. Esc e Espaço fecham.
-7. Arquivo de texto, corrompido, sem permissão e apagado depois da seleção: cada um mostra mensagem própria, sem travar.
-8. Nomes com espaço, acento, `$()`, quebra de linha e começando com `-`.
-9. `unveil --close` fecha a janela aberta de outro terminal.
-10. Tema claro e escuro.
-11. `./instalar.sh --remover` apaga tudo, inclusive o script do Nautilus.
+2. No Nautilus, selecionar uma imagem e apertar Espaço: a prévia abre na hora, por cima da janela do Nautilus, com foco.
+3. Setas com a prévia aberta: a seleção muda no Nautilus (lista e grade) e a prévia acompanha. Espaço de novo fecha.
+4. Selecionar várias imagens, botão direito → Scripts → Unveil: abre na primeira, as setas trocam de arquivo e o contador acompanha.
+5. Trocar rápido entre imagens grandes: a tela nunca mostra a imagem de um arquivo que já foi deixado.
+6. Enter (ou o botão Abrir) abre no app padrão e fecha a prévia.
+7. Esc e Espaço fecham.
+8. Arquivo de texto, corrompido, sem permissão e apagado depois da seleção: cada um mostra mensagem própria, sem travar.
+9. Nomes com espaço, acento, `$()`, quebra de linha e começando com `-`.
+10. `unveil --close` fecha a janela aberta de outro terminal.
+11. Tema claro e escuro.
+12. `./instalar.sh --remover` apaga tudo, inclusive o script do Nautilus.

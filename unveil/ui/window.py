@@ -2,10 +2,19 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk
+gi.require_version("GdkWayland", "4.0")
+from gi.repository import Adw, Gdk, GdkWayland, GLib, Gtk
 
 from unveil.core.controller import Controller
 from unveil.providers.image import ImagePreview
+
+ARROWS = {
+    Gdk.KEY_Left: Gtk.DirectionType.LEFT,
+    Gdk.KEY_Right: Gtk.DirectionType.RIGHT,
+    Gdk.KEY_Up: Gtk.DirectionType.UP,
+    Gdk.KEY_Down: Gtk.DirectionType.DOWN,
+}
+BACKWARD = (Gtk.DirectionType.LEFT, Gtk.DirectionType.UP)
 
 
 class Window(Adw.ApplicationWindow):
@@ -14,6 +23,7 @@ class Window(Adw.ApplicationWindow):
                          title="Unveil")
         self._info = None
         self._spinner = 0
+        self._navigate = self._step
         self._controller = Controller(providers, self)
 
         self._title = Adw.WindowTitle()
@@ -56,8 +66,23 @@ class Window(Adw.ApplicationWindow):
         self.add_controller(keys)
         self.connect("close-request", self._close_request)
 
-    def show_files(self, files):
+    def show_files(self, files, navigate=None):
+        """navigate(direction) replaces local navigation, e.g. to move the selection in Nautilus."""
+        self._navigate = navigate or self._step
         self._controller.show(files)
+
+    def attach_to(self, parent_handle):
+        """Keeps the preview above the Nautilus window that asked for it."""
+        kind, _, handle = parent_handle.partition(":")
+        if kind != "wayland" or not handle:
+            return
+        self.realize()
+        surface = self.get_surface()
+        if isinstance(surface, GdkWayland.WaylandToplevel):
+            surface.set_transient_for_exported(handle)
+
+    def _step(self, direction):
+        self._controller.step(-1 if direction in BACKWARD else 1)
 
     def loading(self, file, index, count):
         self._info = None
@@ -147,10 +172,8 @@ class Window(Adw.ApplicationWindow):
             return False
         if keyval in (Gdk.KEY_Escape, Gdk.KEY_space):
             self.close()
-        elif keyval in (Gdk.KEY_Left, Gdk.KEY_Up):
-            self._controller.step(-1)
-        elif keyval in (Gdk.KEY_Right, Gdk.KEY_Down):
-            self._controller.step(1)
+        elif keyval in ARROWS:
+            self._navigate(ARROWS[keyval])
         elif keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             self._launch()
         else:

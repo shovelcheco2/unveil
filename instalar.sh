@@ -4,13 +4,25 @@ set -euo pipefail
 APP_ID="io.github.shovelcheco2.Unveil"
 TARBALL="https://github.com/shovelcheco2/unveil/archive/refs/heads/main.tar.gz"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 BIN="$HOME/.local/bin"
 SCRIPT="$DATA/nautilus/scripts/Unveil"
+PREVIEWER="$DATA/dbus-1/services/org.gnome.NautilusPreviewer.service"
+AUTOSTART="$CONFIG/autostart/$APP_ID.desktop"
+
+stop_running() {
+  gapplication action "$APP_ID" quit 2>/dev/null || return 0
+  for _ in $(seq 20); do
+    gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus \
+      -m org.freedesktop.DBus.NameHasOwner "$APP_ID" 2>/dev/null | grep -q true || return 0
+    sleep 0.1
+  done
+}
 
 if [[ "${1:-}" == "--remover" ]]; then
-  gapplication action "$APP_ID" quit 2>/dev/null || true
+  stop_running
   rm -rf "$DATA/unveil"
-  rm -f "$BIN/unveil" "$SCRIPT" \
+  rm -f "$BIN/unveil" "$SCRIPT" "$PREVIEWER" "$AUTOSTART" \
         "$DATA/applications/$APP_ID.desktop" \
         "$DATA/icons/hicolor/scalable/apps/$APP_ID.svg"
   update-desktop-database "$DATA/applications" 2>/dev/null || true
@@ -50,7 +62,7 @@ if [[ ! -d "$SRC/unveil" ]]; then
   curl -fsSL "$TARBALL" | tar xz -C "$SRC" --strip-components=1
 fi
 
-gapplication action "$APP_ID" quit 2>/dev/null || true
+stop_running
 rm -rf "$DATA/unveil"
 mkdir -p "$DATA/unveil"
 cp -r "$SRC/unveil" "$DATA/unveil/"
@@ -59,8 +71,24 @@ install -Dm755 "$SRC/unveil.sh" "$BIN/unveil"
 install -Dm755 "$SRC/integrations/nautilus/Unveil" "$SCRIPT"
 install -Dm644 "$SRC/$APP_ID.desktop" "$DATA/applications/$APP_ID.desktop"
 install -Dm644 "$SRC/$APP_ID.svg" "$DATA/icons/hicolor/scalable/apps/$APP_ID.svg"
-update-desktop-database "$DATA/applications" 2>/dev/null || true
 
-echo "Unveil instalado."
-echo "No Nautilus: clique com o botão direito num arquivo → Scripts → Unveil."
+mkdir -p "$(dirname "$PREVIEWER")" "$(dirname "$AUTOSTART")"
+cat > "$PREVIEWER" <<SERVICE
+[D-BUS Service]
+Name=org.gnome.NautilusPreviewer
+Exec=$BIN/unveil --gapplication-service
+SERVICE
+cat > "$AUTOSTART" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Unveil
+Exec=$BIN/unveil --gapplication-service
+NoDisplay=true
+DESKTOP
+
+update-desktop-database "$DATA/applications" 2>/dev/null || true
+nohup "$BIN/unveil" --gapplication-service >/dev/null 2>&1 &
+
+echo "Unveil instalado e iniciado junto com a sessão."
+echo "No Nautilus: selecione um arquivo e aperte Espaço."
 echo "No terminal: unveil ARQUIVO…"

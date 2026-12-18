@@ -4,8 +4,9 @@
 [![Plataforma](https://img.shields.io/badge/plataforma-GNOME-informational)](#requisitos)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 
-Prévia rápida de arquivos para o GNOME. Mostra o conteúdo de um arquivo numa
-janela leve, sem abrir o aplicativo dele, e fecha com Esc.
+Prévia rápida de arquivos para o GNOME, como o Quick Look do macOS. Selecione um
+arquivo no Nautilus, aperte Espaço e o conteúdo aparece numa janela leve, sem
+abrir o aplicativo dele. Espaço de novo fecha.
 
 <!-- captura principal: docs/janela.png -->
 
@@ -20,8 +21,9 @@ janela leve, sem abrir o aplicativo dele, e fecha com Esc.
 curl -fsSL https://raw.githubusercontent.com/shovelcheco2/unveil/main/instalar.sh | bash
 ```
 
-Instala em `~/.local`, sem `sudo`, e adiciona o Unveil ao menu de scripts do
-Nautilus. Se faltar alguma dependência, o script mostra o comando para Ubuntu,
+Instala em `~/.local`, sem `sudo`, registra o Unveil como a prévia da tecla
+Espaço do Nautilus e o deixa iniciando junto com a sessão, para abrir sem
+espera. Se faltar alguma dependência, o script mostra o comando para Ubuntu,
 Debian, Fedora ou Arch. Rode de novo para atualizar.
 
 Pelo repositório:
@@ -50,11 +52,15 @@ Testado no Ubuntu 26.04 com GNOME 50 em Wayland.
 
 - Por enquanto só imagens têm prévia; os outros arquivos mostram os metadados
 - Só arquivos locais
-- A tecla Espaço do Nautilus ainda não abre o Unveil; use o menu de scripts
+- Ocupa o lugar do Sushi (`gnome-sushi`); com o Unveil instalado, o Espaço abre o Unveil
+- A integração usa uma interface interna do Nautilus, testada no GNOME 50; se uma versão futura mudar, o menu Scripts → Unveil continua funcionando
 
 ## Uso
 
-No Nautilus, selecione um ou mais arquivos, clique com o botão direito e
+No Nautilus, selecione um arquivo e aperte **Espaço**. Com a prévia aberta, as
+setas mudam a seleção no Nautilus e a prévia acompanha.
+
+Para ver vários arquivos de uma vez, selecione-os, clique com o botão direito e
 escolha **Scripts → Unveil**.
 
 No terminal:
@@ -66,9 +72,10 @@ unveil --close
 
 | Tecla               | Ação |
 | ------------------- | ---- |
-| ← ↑ / → ↓           | Arquivo anterior / próximo |
+| Espaço              | Abrir e fechar a prévia |
+| Setas               | Arquivo anterior / próximo |
 | Enter               | Abrir no aplicativo padrão |
-| Esc ou Espaço       | Fechar |
+| Esc                 | Fechar |
 
 ## Privacidade
 

@@ -69,6 +69,9 @@ class Window(Adw.ApplicationWindow):
         self._stack.add_named(self._card(), "card")
         self._stack.add_named(self._status, "status")
 
+        for button in (self._previous, self._next, self._open, fullscreen):
+            button.set_focusable(False)
+
         view = Adw.ToolbarView(content=self._stack, top_bar_style=Adw.ToolbarStyle.FLAT)
         view.add_top_bar(header)
         self._header = header
@@ -79,7 +82,8 @@ class Window(Adw.ApplicationWindow):
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
                                                   Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
-        keys = Gtk.EventControllerKey()
+        # Capture phase: a focused header button would otherwise take Space and Enter.
+        keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
         keys.connect("key-pressed", self._key_pressed)
         self.add_controller(keys)
         self.connect("close-request", self._close_request)

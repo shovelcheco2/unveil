@@ -51,12 +51,13 @@ def thumbnail_part(archive):
 
 
 def run_text(element):
-    parts = []
-
-    def walk(node):
+    # Iterative: nested tables can go deeper than Python's recursion limit.
+    parts, stack = [], [element]
+    while stack:
+        node = stack.pop()
         tag = local(node.tag)
         if tag in SKIPPED:
-            return
+            continue
         if tag == "t":
             parts.append(node.text or "")
         elif tag == "tab":
@@ -65,10 +66,7 @@ def run_text(element):
             parts.append("\n")
         elif tag == "p" and parts:
             parts.append("\n")
-        for child in node:
-            walk(child)
-
-    walk(element)
+        stack.extend(reversed(node))
     return "".join(parts)
 
 
@@ -109,7 +107,7 @@ def word_blocks(element, levels, out):
         level = paragraph_level(element, levels)
         out.add(level, text, "• " if level == 0 and is_list_item(element) else "")
     elif tag == "tbl":
-        for row in descendants(element, "tr"):
+        for row in children(element, "tr"):
             out.add(0, "\t".join(run_text(cell).replace("\n", " ") for cell in children(row, "tc")))
     elif tag in ("sdt", "sdtContent", "customXml", "ins", "smartTag"):
         for child in element:

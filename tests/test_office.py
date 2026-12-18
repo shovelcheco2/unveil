@@ -248,3 +248,21 @@ def test_xlsx_number_formats(tmp_path, wait, monkeypatch):
     content, _ = preview(xlsx(tmp_path / "numeros.xlsx", [("A", rows)], styles=styles), wait)
     assert content.sheets[0][1] == (("2157,123456", "2157,13", "12,34%", "1.234.567,89", "-17.188"),)
     assert not content.truncated
+
+
+def test_deeply_nested_word_tables(tmp_path, wait):
+    cell = para("fundo")
+    for _ in range(1500):
+        cell = f"<w:tbl><w:tr><w:tc>{cell}</w:tc></w:tr></w:tbl>"
+    content, error = preview(docx(tmp_path / "fundo.docx", para("topo") + cell), wait)
+    assert error is None
+    assert content.blocks == ((0, "topo"), (0, "fundo"))
+
+
+def test_flat_odt(tmp_path, wait):
+    path = tmp_path / "plano.fodt"
+    path.write_text(f'<office:document {ODF} office:mimetype="application/vnd.oasis.opendocument.text">'
+                    '<office:body><office:text><text:h text:outline-level="1">Título</text:h>'
+                    '<text:p>Corpo  do\n texto</text:p></office:text></office:body></office:document>')
+    content, error = preview(path, wait)
+    assert content.blocks == ((1, "Título"), (0, "Corpo do texto"))

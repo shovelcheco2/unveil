@@ -22,27 +22,25 @@ def collapse(text):
 
 
 def text_of(element):
-    parts = []
-
-    def walk(node):
+    # Iterative: nested frames and tables can go deeper than Python's recursion limit.
+    parts, stack = [], [(element, False)]
+    while stack:
+        node, tail = stack.pop()
+        if tail:
+            parts.append(collapse(node.tail))
+            continue
         tag = local(node.tag)
         if tag == "s":
             parts.append(" " * int(attr(node, "c", "1")))
-            return
-        if tag == "tab":
+        elif tag == "tab":
             parts.append("\t")
-            return
-        if tag == "line-break":
+        elif tag == "line-break":
             parts.append("\n")
-            return
-        if tag in SKIPPED:
-            return
-        parts.append(collapse(node.text))
-        for child in node:
-            walk(child)
-            parts.append(collapse(child.tail))
-
-    walk(element)
+        elif tag not in SKIPPED:
+            parts.append(collapse(node.text))
+            for child in reversed(node):
+                stack.append((child, True))
+                stack.append((child, False))
     return "".join(parts)
 
 
@@ -61,12 +59,22 @@ def text_blocks(element, out, depth=0):
             for child in item:
                 text_blocks(child, out, depth + 1)
     elif tag == "table":
-        for row in descendants(element, "table-row"):
+        for row in table_rows(element):
             out.add(0, "\t".join(cell_text(cell).replace("\n", " ")
                                  for cell in children(row, "table-cell")))
     elif tag not in DECLARATIONS:
         for child in element:
             text_blocks(child, out, depth)
+
+
+def table_rows(table):
+    """Rows of this table, also inside header-rows and row-groups, but not of nested tables."""
+    for child in table:
+        tag = local(child.tag)
+        if tag == "table-row":
+            yield child
+        elif tag in ("table-header-rows", "table-rows", "table-row-group"):
+            yield from table_rows(child)
 
 
 def read_text(archive, cancellable):

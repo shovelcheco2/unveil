@@ -34,6 +34,11 @@ READERS = {
     "application/vnd.oasis.opendocument.presentation": odf.read_presentation,
     "application/vnd.oasis.opendocument.presentation-template": odf.read_presentation,
 }
+FLAT = {
+    "application/vnd.oasis.opendocument.text-flat-xml": odf.read_text,
+    "application/vnd.oasis.opendocument.spreadsheet-flat-xml": odf.read_spreadsheet,
+    "application/vnd.oasis.opendocument.presentation-flat-xml": odf.read_presentation,
+}
 
 log = logging.getLogger(__name__)
 
@@ -51,23 +56,45 @@ def thumbnail(archive):
     return ImagePreview(texture, texture.get_width(), texture.get_height())
 
 
-def read(info, cancellable, reader):
+class FlatDocument:
+    """A flat ODF file is a package's content.xml saved on its own; this reads it like one."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def namelist(self):
+        return [odf.CONTENT]
+
+    def open(self, name):
+        return open(self.path, "rb")
+
+
+def read(info, cancellable, reader, flat=False):
+    path = info.file.get_path()
     try:
-        with zipfile.ZipFile(info.file.get_path()) as archive:
+        with FlatDocument(path) if flat else zipfile.ZipFile(path) as archive:
             # Images-only documents have no text to show; the embedded thumbnail still helps.
             return reader(archive, cancellable) or thumbnail(archive)
-    except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError, EOFError) as error:
+    except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError, EOFError, RecursionError) as error:
         log.debug("documento ilegível: %s", error)
         raise PreviewError("Não foi possível ler o documento. Ele pode estar protegido por senha ou corrompido.") from error
 
 
 class OfficeProvider:
     def _reader(self, info):
-        return READERS.get(Gio.content_type_get_mime_type(info.content_type))
+        mime = Gio.content_type_get_mime_type(info.content_type)
+        return READERS.get(mime) or FLAT.get(mime)
 
     def can_handle(self, info):
         return info.kind == Gio.FileType.REGULAR and self._reader(info) is not None
 
     def load(self, info, cancellable, callback):
         reader = self._reader(info)
-        worker.run(lambda c: read(info, c, reader), cancellable, callback)
+        flat = Gio.content_type_get_mime_type(info.content_type) in FLAT
+        worker.run(lambda c: read(info, c, reader, flat), cancellable, callback)

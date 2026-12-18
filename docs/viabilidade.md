@@ -40,7 +40,7 @@ No Nautilus 50, o Espaço chama `nautilus_previewer_call_show_file` (`src/nautil
 
 Os nomes estão fixos no código do Nautilus; não há configuração para escolher outro previewer. Quem for dono do nome responde ao Espaço.
 
-Neste computador ninguém era dono do nome (o Sushi não está instalado), então o Espaço não fazia nada.
+Sem o Sushi instalado, ninguém é dono do nome e o Espaço não faz nada.
 
 ### Como o Unveil faz
 
@@ -53,7 +53,7 @@ O Unveil implementa essa interface (`unveil/previewer.py`) e se registra com um 
 - O `SelectionEvent` é declarado como `q` no XML do Sushi, mas o Nautilus lê `(u)` e o Sushi emite `(u)`; o Unveil segue o que o Nautilus lê.
 - Iniciar o processo frio leva cerca de 1,2 s. Por isso o serviço sobe com a sessão e fica residente (cerca de 66 MB parado, 136 MB depois de mostrar uma prévia). Com o processo quente, a prévia responde em menos de 40 ms.
 
-Testado de ponta a ponta num gnome-shell headless: ativação pelo arquivo de serviço, `ShowFile`, troca de arquivo, fechar com Espaço, `Close` e `PropertiesChanged` de `Visible`. Falta validar no Nautilus real: foco, posição da janela e setas.
+Testado de ponta a ponta num gnome-shell headless (ativação pelo arquivo de serviço, `ShowFile`, troca de arquivo, fechar com Espaço, `Close` e `PropertiesChanged` de `Visible`) e no Nautilus real: foco, posição da janela e setas.
 
 ## Riscos
 
@@ -64,6 +64,7 @@ Testado de ponta a ponta num gnome-shell headless: ativação pelo arquivo de se
 | Processo residente | Memória ocupada mesmo sem uso | Cerca de 66 MB parado; troca justificada pela abertura instantânea |
 | Glycin fora das versões testadas | Imagens sem prévia | Instalador confere as dependências; erro cai na tela de metadados |
 | Imagens enormes | Consumo de memória | Limite de 250 milhões de pixels; acima disso só metadados |
+| PDF ou texto grandes | Consumo de memória | PDF desenha só as páginas visíveis; texto lê até 512 KB |
 | Decodificação de arquivo malicioso | Execução de código | Glycin decodifica em sandbox (bubblewrap + seccomp) fora do processo do Unveil |
 | Descrições de tipo sem tradução | Ex.: "Plain text document" | Vem do `shared-mime-info` do sistema; não é do Unveil |
 
@@ -74,10 +75,11 @@ Testado de ponta a ponta num gnome-shell headless: ativação pelo arquivo de se
 3. Setas com a prévia aberta: a seleção muda no Nautilus (lista e grade) e a prévia acompanha. Espaço de novo fecha.
 4. Selecionar várias imagens, botão direito → Scripts → Unveil: abre na primeira, as setas trocam de arquivo e o contador acompanha.
 5. Trocar rápido entre imagens grandes: a tela nunca mostra a imagem de um arquivo que já foi deixado.
-6. Enter (ou o botão Abrir) abre no app padrão e fecha a prévia.
+6. Enter (ou o ícone do aplicativo na barra) abre no app padrão e fecha a prévia.
 7. Esc e Espaço fecham.
-8. Arquivo de texto, corrompido, sem permissão e apagado depois da seleção: cada um mostra mensagem própria, sem travar.
-9. Nomes com espaço, acento, `$()`, quebra de linha e começando com `-`.
-10. `unveil --close` fecha a janela aberta de outro terminal.
-11. Tema claro e escuro.
-12. `./instalar.sh --remover` apaga tudo, inclusive o script do Nautilus.
+8. Cada formato: imagem, SVG, PDF, texto, código, pasta, ZIP, TAR, fonte, vídeo e áudio. Vídeo para ao trocar de arquivo.
+9. Arquivo corrompido, sem permissão e apagado depois da seleção: cada um mostra mensagem própria, sem travar.
+10. Nomes com espaço, acento, `$()`, quebra de linha e começando com `-`.
+11. `unveil --close` fecha a janela aberta de outro terminal.
+12. Tema claro e escuro.
+13. `./instalar.sh --remover` apaga tudo, inclusive o script do Nautilus.

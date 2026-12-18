@@ -8,15 +8,25 @@ Prévia rápida de arquivos para o GNOME, como o Quick Look do macOS. Selecione 
 arquivo no Nautilus, aperte Espaço e o conteúdo aparece numa janela leve, sem
 abrir o aplicativo dele. Espaço de novo fecha.
 
-<!-- captura principal: docs/janela.png -->
+![Foto da Apollo 11 aberta no Unveil, numa janela do tamanho da imagem](docs/janela.png)
 
-- Imagens nos formatos que o GNOME entende: PNG, JPEG, WebP, AVIF, HEIF, SVG, TIFF, GIF e outros
-- PDF com todas as páginas, texto e código com destaque de sintaxe
-- Vídeo e áudio, fontes, arquivos ZIP e TAR com a lista do conteúdo
+- Abre e fecha com a tecla Espaço, e as setas passam para o arquivo ao lado
+- Janela no tamanho do conteúdo, sem moldura
+- Imagens nos formatos que o GNOME entende: JPEG, PNG, WebP, AVIF, HEIF, GIF, TIFF e outros, com SVG nítido em qualquer tamanho
+- PDF com todas as páginas
+- Texto e código com destaque de sintaxe
+- Vídeo e áudio tocando na hora
+- Fontes com amostra em vários tamanhos
+- Arquivos ZIP e TAR com a lista do conteúdo
 - Pastas com o número de itens e o tamanho total
-- Vários arquivos de uma vez, navegando com as setas
-- Nome, tipo, tamanho e data quando não há prévia para o formato
-- Abre no aplicativo padrão com Enter
+
+| PDF | Código |
+| --- | --- |
+| ![PDF com a primeira página de um roteiro de viagem](docs/pdf.png) | ![Código Python com destaque de sintaxe](docs/codigo.png) |
+
+| Fonte | Arquivo compactado |
+| --- | --- |
+| ![Amostra da fonte DejaVu Serif em vários tamanhos](docs/fonte.png) | ![Lista de arquivos dentro de um ZIP](docs/compactado.png) |
 
 ## Instalação
 
@@ -29,6 +39,15 @@ Espaço do Nautilus e o deixa iniciando junto com a sessão, para abrir sem
 espera. Se faltar alguma dependência, o script mostra o comando para Ubuntu,
 Debian, Fedora ou Arch. Rode de novo para atualizar.
 
+Pelo release: baixe o **Source code (tar.gz)** em
+[Releases](https://github.com/shovelcheco2/unveil/releases/latest) e rode:
+
+```bash
+tar xzf unveil-*.tar.gz
+cd unveil-*/
+./instalar.sh
+```
+
 Pelo repositório:
 
 ```bash
@@ -37,13 +56,18 @@ cd unveil
 ./instalar.sh
 ```
 
+Sem instalar, de dentro da pasta: `/usr/bin/python3 -m unveil arquivo…` (o
+Python do sistema; o de um conda ou venv não tem o GTK). Assim a tecla Espaço
+não é registrada.
+
 Desinstalar: `./instalar.sh --remover`, ou
 `curl -fsSL https://raw.githubusercontent.com/shovelcheco2/unveil/main/instalar.sh | bash -s -- --remover`.
 
 ### Requisitos
 
-GNOME com Python 3.10+, PyGObject, GTK 4.14+, libadwaita 1.6+, Glycin 2, Poppler, GtkSourceView 5 e librsvg.
-Testado no Ubuntu 26.04 com GNOME 50 em Wayland.
+GNOME com Python 3.10+, PyGObject, GTK 4.14+, libadwaita 1.6+, Pango 1.56+,
+Glycin 2, Poppler, GtkSourceView 5 e librsvg. Testado no Ubuntu 26.04 com GNOME 50 em
+Wayland.
 
 | Distro          | Dependências |
 | --------------- | ------------ |
@@ -51,37 +75,43 @@ Testado no Ubuntu 26.04 com GNOME 50 em Wayland.
 | Fedora          | `sudo dnf install python3-gobject gtk4 libadwaita glycin-libs poppler-glib gtksourceview5 librsvg2` |
 | Arch            | `sudo pacman -S python-gobject python-cairo gtk4 libadwaita glycin poppler-glib gtksourceview5 librsvg` |
 
-Vídeo e áudio usam o GStreamer do sistema; formatos como H.264 podem precisar dos plugins extras da distro (`gstreamer1.0-libav` no Ubuntu).
+Vídeo e áudio usam o GStreamer do sistema. Formatos como H.264 podem precisar
+dos plugins extras da distro (`gstreamer1.0-libav` no Ubuntu).
 
 ## Limitações
 
-- Documentos do Office, RAR e 7z ainda mostram só os metadados
+- Documentos do Office, RAR e 7z ainda mostram só nome, tipo, tamanho e data
 - Só arquivos locais
-- Ocupa o lugar do Sushi (`gnome-sushi`); com o Unveil instalado, o Espaço abre o Unveil
-- A integração usa uma interface interna do Nautilus, testada no GNOME 50; se uma versão futura mudar, o menu Scripts → Unveil continua funcionando
+- O Unveil ocupa o lugar do Sushi (`gnome-sushi`), a prévia padrão do GNOME. Foi testado sem o Sushi instalado
+- A tecla Espaço usa uma interface interna do Nautilus, testada no GNOME 50. Se uma versão futura mudar, o menu Scripts → Unveil continua funcionando
+- Fica rodando em segundo plano para a prévia abrir na hora, com 70 a 140 MB de memória
 
 ## Uso
 
-No Nautilus, selecione um arquivo e aperte **Espaço**. Com a prévia aberta, as
-setas mudam a seleção no Nautilus e a prévia acompanha.
+### No Nautilus
+
+Selecione um arquivo e aperte **Espaço**. Com a prévia aberta, as setas mudam a
+seleção no Nautilus e a prévia acompanha.
 
 Para ver vários arquivos de uma vez, selecione-os, clique com o botão direito e
 escolha **Scripts → Unveil**.
 
-No terminal:
+### No terminal
 
 ```bash
-unveil foto.jpg outra.png
+unveil foto.jpg relatorio.pdf
 unveil --close
 ```
 
-| Tecla               | Ação |
-| ------------------- | ---- |
-| Espaço              | Abrir e fechar a prévia |
-| Setas               | Arquivo anterior / próximo |
-| Enter               | Abrir no aplicativo padrão |
-| F                   | Tela cheia |
-| Esc                 | Fechar |
+### Atalhos
+
+| Tecla  | Ação |
+| ------ | ---- |
+| Espaço | Abrir e fechar a prévia |
+| Setas  | Arquivo anterior / próximo |
+| Enter  | Abrir no aplicativo padrão |
+| F      | Tela cheia |
+| Esc    | Fechar |
 
 ## Privacidade
 
@@ -91,8 +121,8 @@ acessa a rede. As imagens são decodificadas pelo Glycin num processo isolado.
 ## Desenvolvimento
 
 ```bash
-python3 -m unveil arquivo.png   # roda sem instalar, de dentro do repositório
-python3 -m pytest               # testes
+/usr/bin/python3 -m unveil arquivo.png   # roda sem instalar, de dentro do repositório
+/usr/bin/python3 -m pytest               # testes
 ```
 
 `UNVEIL_DEBUG=1` mostra o log.
@@ -100,6 +130,13 @@ python3 -m pytest               # testes
 ## Créditos
 
 Desenvolvido com auxílio de ferramentas de IA.
+
+Usa GTK, libadwaita, Glycin, Poppler, GtkSourceView, librsvg e GStreamer.
+
+Capturas de tela com a foto de Buzz Aldrin na Apollo 11, de Neil Armstrong
+(NASA, [domínio público](https://commons.wikimedia.org/wiki/File:Aldrin_Apollo_11_original.jpg)),
+e a fonte [DejaVu Serif](https://dejavu-fonts.github.io/) (licença livre da
+Bitstream Vera).
 
 ## Licença
 

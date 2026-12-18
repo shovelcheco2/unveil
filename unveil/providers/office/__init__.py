@@ -1,4 +1,5 @@
 import logging
+import struct
 import zipfile
 import xml.etree.ElementTree as ET
 
@@ -10,7 +11,8 @@ from gi.repository import Gdk, Gio, GLib
 from unveil.core import worker
 from unveil.core.fileinfo import PreviewError
 from unveil.providers.image import ImagePreview
-from unveil.providers.office import odf, ooxml
+from unveil.providers.office import legacy, odf, ooxml
+from unveil.providers.office.cfb import CompoundFile
 
 OOXML = "application/vnd.openxmlformats-officedocument."
 READERS = {
@@ -38,6 +40,12 @@ FLAT = {
     "application/vnd.oasis.opendocument.text-flat-xml": odf.read_text,
     "application/vnd.oasis.opendocument.spreadsheet-flat-xml": odf.read_spreadsheet,
     "application/vnd.oasis.opendocument.presentation-flat-xml": odf.read_presentation,
+}
+LEGACY = {
+    "application/msword": legacy.read_word,
+    "application/msword-template": legacy.read_word,
+    "application/vnd.ms-excel": legacy.read_excel,
+    "application/vnd.ms-powerpoint": legacy.read_powerpoint,
 }
 
 log = logging.getLogger(__name__)
@@ -75,26 +83,34 @@ class FlatDocument:
         return open(self.path, "rb")
 
 
-def read(info, cancellable, reader, flat=False):
-    path = info.file.get_path()
+def open_document(mime, path):
+    if mime in FLAT:
+        return FlatDocument(path)
+    if mime in LEGACY:
+        return CompoundFile(path)
+    return zipfile.ZipFile(path)
+
+
+def read(info, cancellable, mime):
+    reader = READERS.get(mime) or FLAT.get(mime) or LEGACY[mime]
     try:
-        with FlatDocument(path) if flat else zipfile.ZipFile(path) as archive:
-            # Images-only documents have no text to show; the embedded thumbnail still helps.
-            return reader(archive, cancellable) or thumbnail(archive)
-    except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError, EOFError, RecursionError) as error:
+        with open_document(mime, info.file.get_path()) as document:
+            content = reader(document, cancellable)
+            if content is None and isinstance(document, zipfile.ZipFile):
+                # Images-only documents have no text to show; the embedded thumbnail still helps.
+                return thumbnail(document)
+            return content
+    except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError, IndexError, struct.error,
+            EOFError, RecursionError) as error:
         log.debug("documento ilegível: %s", error)
         raise PreviewError("Não foi possível ler o documento. Ele pode estar protegido por senha ou corrompido.") from error
 
 
 class OfficeProvider:
-    def _reader(self, info):
-        mime = Gio.content_type_get_mime_type(info.content_type)
-        return READERS.get(mime) or FLAT.get(mime)
-
     def can_handle(self, info):
-        return info.kind == Gio.FileType.REGULAR and self._reader(info) is not None
+        mime = Gio.content_type_get_mime_type(info.content_type)
+        return info.kind == Gio.FileType.REGULAR and (mime in READERS or mime in FLAT or mime in LEGACY)
 
     def load(self, info, cancellable, callback):
-        reader = self._reader(info)
-        flat = Gio.content_type_get_mime_type(info.content_type) in FLAT
-        worker.run(lambda c: read(info, c, reader, flat), cancellable, callback)
+        mime = Gio.content_type_get_mime_type(info.content_type)
+        worker.run(lambda c: read(info, c, mime), cancellable, callback)

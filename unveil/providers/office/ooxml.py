@@ -96,8 +96,12 @@ def paragraph_level(paragraph, levels):
     return 0
 
 
-def is_list_item(paragraph):
-    return any(children(props, "numPr") for props in children(paragraph, "pPr"))
+def list_prefix(paragraph):
+    for props in children(paragraph, "pPr"):
+        for numbering in children(props, "numPr"):
+            depth = next((int(attr(level, "val", "0")) for level in children(numbering, "ilvl")), 0)
+            return "  " * min(depth, 8) + "• "
+    return ""
 
 
 def word_blocks(element, levels, out):
@@ -105,10 +109,14 @@ def word_blocks(element, levels, out):
     if tag == "p":
         text = run_text(element)
         level = paragraph_level(element, levels)
-        out.add(level, text, "• " if level == 0 and is_list_item(element) else "")
+        out.add(level, text, list_prefix(element) if level == 0 else "")
     elif tag == "tbl":
         for row in children(element, "tr"):
-            out.add(0, "\t".join(run_text(cell).replace("\n", " ") for cell in children(row, "tc")))
+            # Tables often lay out a column as one cell with a paragraph per line; line N of
+            # the row joins paragraph N of each cell.
+            cells = [run_text(cell).split("\n") for cell in children(row, "tc")]
+            for line in range(max(map(len, cells), default=0)):
+                out.add(0, "\t".join(cell[line] if line < len(cell) else "" for cell in cells))
     elif tag in ("sdt", "sdtContent", "customXml", "ins", "smartTag"):
         for child in element:
             word_blocks(child, levels, out)

@@ -2,6 +2,7 @@ import locale
 import zipfile
 
 from imagens import png
+from ole import excel, powerpoint, word
 from test_formats import preview
 from unveil.providers.image import ImagePreview
 from unveil.providers.office import ooxml, parsing
@@ -40,12 +41,12 @@ def docx(path, body, styles=None):
     return write(path, parts)
 
 
-def para(text, style=None, numbered=False):
+def para(text, style=None, numbered=False, depth=0):
     props = ""
     if style or numbered:
         props = "<w:pPr>"
         props += f'<w:pStyle w:val="{style}"/>' if style else ""
-        props += '<w:numPr><w:numId w:val="1"/></w:numPr>' if numbered else ""
+        props += f'<w:numPr><w:ilvl w:val="{depth}"/><w:numId w:val="1"/></w:numPr>' if numbered else ""
         props += "</w:pPr>"
     return f"<w:p>{props}<w:r><w:t xml:space=\"preserve\">{text}</w:t></w:r></w:p>"
 
@@ -59,14 +60,17 @@ def test_docx(tmp_path, wait):
     styles = ('<w:style w:type="paragraph" w:styleId="Ttulo1"><w:name w:val="heading 1"/></w:style>'
               '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/></w:style>')
     body = (para("Relatório", "Title") + para("Introdução", "Ttulo1") + para("Primeiro parágrafo.")
-            + para("") + para("Item", numbered=True)
-            + "<w:tbl><w:tr><w:tc>" + para("A1") + "</w:tc><w:tc>" + para("B1") + "</w:tc></w:tr></w:tbl>"
+            + para("") + para("Item", numbered=True) + para("Subitem", numbered=True, depth=1)
+            + "<w:tbl><w:tr><w:tc>" + para("A1") + "</w:tc><w:tc>" + para("B1") + "</w:tc></w:tr>"
+            + "<w:tr><w:tc>" + para("Renda") + para("Imposto") + "</w:tc><w:tc>" + para("100") + para("20")
+            + "</w:tc></w:tr></w:tbl>"
             + "<w:sectPr/>")
     content, error = preview(docx(tmp_path / "texto.docx", body, styles), wait)
     assert error is None
     assert isinstance(content, DocumentPreview)
     assert content.blocks == ((1, "Relatório"), (1, "Introdução"), (0, "Primeiro parágrafo."),
-                              (0, "• Item"), (0, "A1\tB1"))
+                              (0, "• Item"), (0, "  • Subitem"), (0, "A1\tB1"),
+                              (0, "Renda\t100"), (0, "Imposto\t20"))
     assert not content.truncated
 
 
@@ -266,3 +270,34 @@ def test_flat_odt(tmp_path, wait):
                     '<text:p>Corpo  do\n texto</text:p></office:text></office:body></office:document>')
     content, error = preview(path, wait)
     assert content.blocks == ((1, "Título"), (0, "Corpo do texto"))
+
+
+def test_doc(tmp_path, wait):
+    content, error = preview(word(tmp_path / "antigo.doc", "Olá, mundo\rCélula 1\x07Célula 2\x07\x07Fim\r"), wait)
+    assert error is None
+    assert content.blocks == ((0, "Olá, mundo"), (0, "Célula 1\tCélula 2"), (0, "Fim"))
+
+
+def test_encrypted_doc(tmp_path, wait):
+    content, error = preview(word(tmp_path / "senha.doc", "segredo\r", encrypted=True), wait)
+    assert content is None
+    assert "senha" in str(error)
+
+
+def test_xls(tmp_path, wait):
+    path = excel(tmp_path / "antigo.xls", "Vendas", [(0, 0, "Mês"), (0, 1, "Total"), (1, 0, "Jan"), (1, 1, 42.0)])
+    content, error = preview(path, wait)
+    assert error is None
+    assert content.sheets == (("Vendas", (("Mês", "Total"), ("Jan", "42"))),)
+
+
+def test_ppt(tmp_path, wait):
+    content, error = preview(powerpoint(tmp_path / "antigo.ppt", [("Primeiro", "Corpo um"), ("Segundo", "Corpo dois")]), wait)
+    assert error is None
+    assert content.slides == (("Primeiro", ("Corpo um",)), ("Segundo", ("Corpo dois",)))
+
+
+def test_not_ole_file_with_doc_extension(tmp_path, wait):
+    (tmp_path / "falso.doc").write_bytes(b"texto qualquer" * 100)
+    content, error = preview(tmp_path / "falso.doc", wait)
+    assert content is None

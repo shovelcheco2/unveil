@@ -24,6 +24,10 @@ CSS = """
 .unveil-name { font-size: 1.4em; font-weight: bold; }
 .unveil-sheet > label { padding: 3px 10px; border-right: 1px solid alpha(currentColor, 0.1);
                         border-bottom: 1px solid alpha(currentColor, 0.1); }
+.unveil-page { background: none; }
+.unveil-table { border-top: 1px solid alpha(currentColor, 0.15); border-left: 1px solid alpha(currentColor, 0.15); }
+.unveil-table > label { padding: 4px 10px; border-right: 1px solid alpha(currentColor, 0.15);
+                        border-bottom: 1px solid alpha(currentColor, 0.15); }
 """
 
 

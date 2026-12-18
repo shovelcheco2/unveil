@@ -6,6 +6,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gtk, Pango
 
+from unveil.providers.office.parsing import TABLE
 from unveil.providers.text import with_note
 
 HEADINGS = {1: 1.6, 2: 1.35, 3: 1.15}
@@ -22,29 +23,60 @@ def column_name(index):
 
 @dataclass(frozen=True)
 class DocumentPreview:
-    blocks: tuple[tuple[int, str], ...]
+    blocks: tuple[tuple[int, str | tuple[tuple[str, ...], ...]], ...]
     truncated: bool
 
     size = (760, 640)
 
     def widget(self, _fit):
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=28,
+                       margin_bottom=28, margin_start=40, margin_end=40)
+        paragraphs = []
+        for level, content in self.blocks:
+            if level != TABLE:
+                paragraphs.append((level, content))
+                continue
+            if paragraphs:
+                page.append(self._text(paragraphs))
+                paragraphs = []
+            page.append(self._table(content))
+        if paragraphs:
+            page.append(self._text(paragraphs))
+        scroll = Gtk.ScrolledWindow(child=page, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        return with_note(scroll, "Mostrando só o começo do documento.") if self.truncated else scroll
+
+    @staticmethod
+    def _text(paragraphs):
         buffer = Gtk.TextBuffer()
         for level, scale in HEADINGS.items():
             buffer.create_tag(f"h{level}", scale=scale, weight=Pango.Weight.BOLD,
                               pixels_above_lines=12)
         buffer.create_tag("h", weight=Pango.Weight.BOLD, pixels_above_lines=8)
         end = buffer.get_end_iter()
-        for index, (level, text) in enumerate(self.blocks):
-            text = text if index == len(self.blocks) - 1 else text + "\n"
+        for index, (level, text) in enumerate(paragraphs):
+            text = text if index == len(paragraphs) - 1 else text + "\n"
             if level == 0:
                 buffer.insert(end, text)
             else:
                 buffer.insert_with_tags_by_name(end, text, f"h{level}" if level in HEADINGS else "h")
-        view = Gtk.TextView(buffer=buffer, editable=False, cursor_visible=False,
+        return Gtk.TextView(buffer=buffer, editable=False, cursor_visible=False,
                             wrap_mode=Gtk.WrapMode.WORD_CHAR, pixels_below_lines=8,
-                            top_margin=28, bottom_margin=28, left_margin=40, right_margin=40)
-        scroll = Gtk.ScrolledWindow(child=view, vexpand=True)
-        return with_note(scroll, "Mostrando só o começo do documento.") if self.truncated else scroll
+                            css_classes=["unveil-page"])
+
+    @staticmethod
+    def _table(rows):
+        grid = Gtk.Grid(css_classes=["unveil-table"], halign=Gtk.Align.START)
+        width = max(len(row) for row in rows)
+        for number, row in enumerate(rows):
+            for column in range(width):
+                text = row[column] if column < len(row) else ""
+                grid.attach(Gtk.Label(label=text, xalign=0, yalign=0, wrap=True,
+                                      wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=36,
+                                      selectable=True, hexpand=True),
+                            column, number, 1, 1)
+        grid.set_margin_top(4)
+        grid.set_margin_bottom(8)
+        return grid
 
 
 @dataclass(frozen=True)

@@ -59,12 +59,18 @@ def stream(archive, name, container):
             depth -= 1
 
 
+TABLE = -1
+# Each grid cell is a widget; past this, tables are shown as tab-separated lines.
+MAX_GRID_CELLS = 1500
+
+
 class Collector:
-    """Paragraphs as (heading level, text); level 0 is body text."""
+    """Paragraphs as (heading level, text), level 0 being body text, and tables as (TABLE, rows)."""
 
     def __init__(self):
         self.blocks = []
         self.chars = 0
+        self.cells = 0
 
     @property
     def full(self):
@@ -75,6 +81,25 @@ class Collector:
         if text and not self.full:
             self.blocks.append((level, prefix + text))
             self.chars += len(text)
+
+    def add_table(self, rows):
+        rows = trim(tuple(cell.strip() for cell in row) for row in rows)
+        if not rows or self.full:
+            return
+        rows = rows[:MAX_ROWS]
+        # A table with a single cell is a framed paragraph.
+        if len(rows) == 1 and len(rows[0]) == 1:
+            for line in rows[0][0].split("\n"):
+                self.add(0, line)
+            return
+        width = max(len(row) for row in rows)
+        if self.cells + width * len(rows) > MAX_GRID_CELLS:
+            for row in rows:
+                self.add(0, "\t".join(cell.replace("\n", " ") for cell in row))
+            return
+        self.cells += width * len(rows)
+        self.blocks.append((TABLE, rows))
+        self.chars += sum(len(cell) for row in rows for cell in row)
 
 
 def trim(rows):

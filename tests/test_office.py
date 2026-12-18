@@ -6,6 +6,7 @@ from ole import excel, powerpoint, word
 from test_formats import preview
 from unveil.providers.image import ImagePreview
 from unveil.providers.office import ooxml, parsing
+from unveil.providers.office.parsing import TABLE
 from unveil.providers.office.views import DocumentPreview, SheetsPreview, SlidesPreview
 
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -69,8 +70,8 @@ def test_docx(tmp_path, wait):
     assert error is None
     assert isinstance(content, DocumentPreview)
     assert content.blocks == ((1, "Relatório"), (1, "Introdução"), (0, "Primeiro parágrafo."),
-                              (0, "• Item"), (0, "  • Subitem"), (0, "A1\tB1"),
-                              (0, "Renda\t100"), (0, "Imposto\t20"))
+                              (0, "• Item"), (0, "  • Subitem"),
+                              (TABLE, (("A1", "B1"), ("Renda\nImposto", "100\n20"))))
     assert not content.truncated
 
 
@@ -98,11 +99,16 @@ def test_odt(tmp_path, wait):
             '<text:list><text:list-item><text:p>Um</text:p>'
             '<text:list><text:list-item><text:p>Dois</text:p></text:list-item></text:list>'
             '</text:list-item></text:list>'
-            '<text:section><text:p>Na seção</text:p></text:section></office:text>')
+            '<text:section><text:p>Na seção</text:p></text:section>'
+            '<table:table><table:table-header-rows><table:table-row><table:table-cell><text:p>Nome</text:p>'
+            '</table:table-cell><table:table-cell><text:p>Idade</text:p></table:table-cell></table:table-row>'
+            '</table:table-header-rows><table:table-row><table:table-cell><text:p>Ana</text:p></table:table-cell>'
+            '<table:table-cell><text:p>30</text:p></table:table-cell></table:table-row></table:table>'
+            '</office:text>')
     content, error = preview(odf(tmp_path / "texto.odt", "application/vnd.oasis.opendocument.text", body), wait)
     assert error is None
     assert content.blocks == ((2, "Seção"), (0, "Olá mundo,  fim."), (0, "• Um"), (0, "  • Dois"),
-                              (0, "Na seção"))
+                              (0, "Na seção"), (TABLE, (("Nome", "Idade"), ("Ana", "30"))))
 
 
 def xlsx(path, sheets, shared=(), styles=None):
@@ -301,3 +307,11 @@ def test_not_ole_file_with_doc_extension(tmp_path, wait):
     (tmp_path / "falso.doc").write_bytes(b"texto qualquer" * 100)
     content, error = preview(tmp_path / "falso.doc", wait)
     assert content is None
+
+
+def test_tables_past_the_grid_limit_become_lines(tmp_path, wait, monkeypatch):
+    monkeypatch.setattr(parsing, "MAX_GRID_CELLS", 4)
+    table = ("<w:tbl><w:tr><w:tc>" + para("A") + "</w:tc><w:tc>" + para("B") + "</w:tc></w:tr>"
+             "<w:tr><w:tc>" + para("C") + "</w:tc><w:tc>" + para("D") + "</w:tc></w:tr></w:tbl>")
+    content, _ = preview(docx(tmp_path / "tabelas.docx", table * 2), wait)
+    assert content.blocks == ((TABLE, (("A", "B"), ("C", "D"))), (0, "A\tB"), (0, "C\tD"))

@@ -59,9 +59,8 @@ def text_blocks(element, out, depth=0):
             for child in item:
                 text_blocks(child, out, depth + 1)
     elif tag == "table":
-        for row in table_rows(element):
-            out.add(0, "\t".join(cell_text(cell).replace("\n", " ")
-                                 for cell in children(row, "table-cell")))
+        out.add_table([cell_text(cell) for cell in children(row, "table-cell")]
+                      for row in table_rows(element))
     elif tag not in DECLARATIONS:
         for child in element:
             text_blocks(child, out, depth)

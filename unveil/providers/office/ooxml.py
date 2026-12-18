@@ -111,12 +111,7 @@ def word_blocks(element, levels, out):
         level = paragraph_level(element, levels)
         out.add(level, text, list_prefix(element) if level == 0 else "")
     elif tag == "tbl":
-        for row in children(element, "tr"):
-            # Tables often lay out a column as one cell with a paragraph per line; line N of
-            # the row joins paragraph N of each cell.
-            cells = [run_text(cell).split("\n") for cell in children(row, "tc")]
-            for line in range(max(map(len, cells), default=0)):
-                out.add(0, "\t".join(cell[line] if line < len(cell) else "" for cell in cells))
+        out.add_table([run_text(cell) for cell in children(row, "tc")] for row in children(element, "tr"))
     elif tag in ("sdt", "sdtContent", "customXml", "ins", "smartTag"):
         for child in element:
             word_blocks(child, levels, out)

@@ -15,7 +15,7 @@ abrir o aplicativo dele. Espaço de novo fecha.
 - Imagens nos formatos que o GNOME entende: JPEG, PNG, WebP, AVIF, HEIF, GIF, TIFF e outros, com SVG nítido em qualquer tamanho
 - PDF com todas as páginas
 - Texto e código com destaque de sintaxe
-- Documentos, planilhas e apresentações do Office e do LibreOffice (docx, xlsx, pptx, odt, ods, odp) com o texto e as tabelas, sem precisar do LibreOffice instalado
+- Documentos, planilhas e apresentações do Office e do LibreOffice (docx, xlsx, pptx, odt, ods, odp e os antigos doc, xls e ppt) com o texto e as tabelas, sem precisar do LibreOffice instalado
 - Vídeo e áudio tocando na hora
 - Fontes com amostra em vários tamanhos
 - Arquivos ZIP, TAR, RAR, 7z e imagens ISO com a lista do conteúdo
@@ -28,6 +28,10 @@ abrir o aplicativo dele. Espaço de novo fecha.
 | Fonte | Arquivo compactado |
 | --- | --- |
 | ![Amostra da fonte DejaVu Serif em vários tamanhos](docs/fonte.png) | ![Lista de arquivos dentro de um ZIP](docs/compactado.png) |
+
+| Documento | Planilha |
+| --- | --- |
+| ![Documento do Word com título, parágrafos e uma tabela de valores](docs/documento.png) | ![Planilha de orçamento mensal com letras nas colunas e números nas linhas](docs/planilha.png) |
 
 ## Instalação
 
@@ -82,7 +86,8 @@ dos plugins extras da distro (`gstreamer1.0-libav` no Ubuntu).
 ## Limitações
 
 - Documentos do Office aparecem só com o texto e as tabelas, sem o layout, imagens e gráficos. Planilhas mostram as primeiras 200 linhas e 40 colunas, com o valor calculado na última vez que o arquivo foi salvo
-- Formatos antigos do Office (doc, xls, ppt) ainda mostram só nome, tipo, tamanho e data
+- Arquivos do Office 95 e anteriores, e documentos do Word 6/95 salvos com salvamento rápido, mostram só nome, tipo, tamanho e data
+- Documentos do Office protegidos por senha não abrem
 - RAR e 7z com os nomes dos arquivos protegidos por senha não abrem
 - Só arquivos locais
 - O Unveil ocupa o lugar do Sushi (`gnome-sushi`), a prévia padrão do GNOME. Foi testado sem o Sushi instalado
@@ -138,8 +143,9 @@ Usa GTK, libadwaita, Glycin, Poppler, GtkSourceView, librsvg e GStreamer.
 
 Capturas de tela com a foto de Buzz Aldrin na Apollo 11, de Neil Armstrong
 (NASA, [domínio público](https://commons.wikimedia.org/wiki/File:Aldrin_Apollo_11_original.jpg)),
-e a fonte [DejaVu Serif](https://dejavu-fonts.github.io/) (licença livre da
-Bitstream Vera).
+a fonte [DejaVu Serif](https://dejavu-fonts.github.io/) (licença livre da
+Bitstream Vera) e documentos de teste do [Apache POI](https://github.com/apache/poi/tree/trunk/test-data)
+(licença Apache 2.0).
 
 ## Licença
 

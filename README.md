@@ -75,6 +75,7 @@ unveil --close
 | Espaço              | Abrir e fechar a prévia |
 | Setas               | Arquivo anterior / próximo |
 | Enter               | Abrir no aplicativo padrão |
+| F                   | Tela cheia |
 | Esc                 | Fechar |
 
 ## Privacidade

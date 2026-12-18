@@ -63,7 +63,7 @@ class Application(Adw.Application):
     def do_open(self, files, _count, _hint):
         window = self._window()
         window.show_files(files)
-        window.present()
+        window.present_when_ready()
 
     def show(self, uri, parent_handle, activation_token, navigate):
         window = self._window()
@@ -71,7 +71,7 @@ class Application(Adw.Application):
         window.attach_to(parent_handle)
         if activation_token:
             window.set_startup_id(activation_token)
-        window.present()
+        window.present_when_ready()
 
     def close(self):
         if self._preview:

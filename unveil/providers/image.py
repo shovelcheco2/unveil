@@ -5,12 +5,21 @@ import gi
 
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gly", "2")
-from gi.repository import Gdk, Gio, GLib, Gly
+gi.require_version("Gtk", "4.0")
+gi.require_version("Rsvg", "2.0")
+import cairo
 
+gi.require_foreign("cairo")
+from gi.repository import Gdk, Gio, GLib, Gly, Gtk, Rsvg
+
+from unveil.core import worker
 from unveil.core.fileinfo import PreviewError, translate
 
 # A 250 MP RGBA frame is ~1 GB; beyond that a preview is not worth the memory.
 MAX_PIXELS = 250_000_000
+# Vectors are rendered so their longer side reaches this, small icons included, like Quick Look.
+VECTOR_SIDE = 1024
+SVG_TYPES = ("image/svg+xml", "image/svg+xml-compressed")
 
 FORMATS = {
     Gly.MemoryFormat.R8G8B8A8: Gdk.MemoryFormat.R8G8B8A8,
@@ -25,6 +34,38 @@ class ImagePreview:
     texture: Gdk.Texture
     width: int
     height: int
+
+    @property
+    def size(self):
+        return self.width, self.height
+
+    def widget(self, _fit):
+        return Gtk.Picture(paintable=self.texture, content_fit=Gtk.ContentFit.SCALE_DOWN,
+                           can_shrink=True)
+
+
+def render_svg(file, cancellable):
+    handle = Rsvg.Handle.new_from_gfile_sync(file, Rsvg.HandleFlags.FLAGS_NONE, cancellable)
+    has_size, width, height = handle.get_intrinsic_size_in_pixels()
+    if not has_size or width <= 0 or height <= 0:
+        width = height = VECTOR_SIDE
+    scale = VECTOR_SIDE / max(width, height)
+    width, height = max(1, round(width * scale)), max(1, round(height * scale))
+    worker.check(cancellable)
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
+    viewport = Rsvg.Rectangle()
+    viewport.x, viewport.y, viewport.width, viewport.height = 0, 0, width, height
+    handle.render_document(cairo.Context(surface), viewport)
+    surface.flush()
+    texture = texture_from_surface(surface)
+    return ImagePreview(texture, width, height)
+
+
+def texture_from_surface(surface):
+    # Cairo ARGB32 is premultiplied BGRA in memory on little-endian machines.
+    return Gdk.MemoryTexture.new(
+        surface.get_width(), surface.get_height(), Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED,
+        GLib.Bytes.new(bytes(surface.get_data())), surface.get_stride())
 
 
 def texture_from_frame(frame):
@@ -50,6 +91,9 @@ class ImageProvider:
                 and Gio.content_type_get_mime_type(info.content_type) in self._types)
 
     def load(self, info, cancellable, callback):
+        if Gio.content_type_get_mime_type(info.content_type) in SVG_TYPES:
+            worker.run(lambda c: render_svg(info.file, c), cancellable, self._svg_done(callback))
+            return
         loader = Gly.Loader.new(info.file)
         # Restricting the formats keeps the Gly → Gdk mapping explicit.
         loader.set_accepted_memory_formats(
@@ -77,3 +121,12 @@ class ImageProvider:
             image.next_frame_async(cancellable, frame_ready)
 
         loader.load_async(cancellable, image_ready)
+
+    @staticmethod
+    def _svg_done(callback):
+        def done(content, error):
+            if error:
+                log.debug("rsvg: %s", error)
+                error = PreviewError("Não foi possível desenhar a imagem SVG.")
+            callback(content, error)
+        return done

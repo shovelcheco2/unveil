@@ -36,7 +36,11 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("Gly", "2")
-from gi.repository import Adw, Gly, Gtk
+gi.require_version("Poppler", "0.18")
+gi.require_version("GtkSource", "5")
+gi.require_version("Rsvg", "2.0")
+gi.require_foreign("cairo")
+from gi.repository import Adw, Gly, Gtk, GtkSource, Poppler, Rsvg
 assert (Gtk.get_major_version(), Gtk.get_minor_version()) >= (4, 14)
 assert (Adw.get_major_version(), Adw.get_minor_version()) >= (1, 6)
 PY
@@ -44,11 +48,11 @@ PY
 
 if ! deps_ok; then
   . /etc/os-release 2>/dev/null || true
-  echo "Faltam dependências: PyGObject, GTK 4.14+, libadwaita 1.6+ e Glycin 2. Instale com:" >&2
+  echo "Faltam dependências: PyGObject com Cairo, GTK 4.14+, libadwaita 1.6+, Glycin 2, Poppler, GtkSourceView 5 e librsvg. Instale com:" >&2
   case " ${ID:-} ${ID_LIKE:-} " in
-    *" debian "*|*" ubuntu "*) echo "  sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gly-2" >&2 ;;
-    *" fedora "*) echo "  sudo dnf install python3-gobject gtk4 libadwaita glycin-libs" >&2 ;;
-    *" arch "*) echo "  sudo pacman -S python-gobject gtk4 libadwaita glycin" >&2 ;;
+    *" debian "*|*" ubuntu "*) echo "  sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gly-2 gir1.2-poppler-0.18 gir1.2-gtksource-5 gir1.2-rsvg-2.0" >&2 ;;
+    *" fedora "*) echo "  sudo dnf install python3-gobject gtk4 libadwaita glycin-libs poppler-glib gtksourceview5 librsvg2" >&2 ;;
+    *" arch "*) echo "  sudo pacman -S python-gobject python-cairo gtk4 libadwaita glycin poppler-glib gtksourceview5 librsvg" >&2 ;;
     *) echo "  (veja a seção Requisitos do README)" >&2 ;;
   esac
   echo "Depois rode este instalador de novo." >&2

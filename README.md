@@ -11,6 +11,9 @@ abrir o aplicativo dele. Espaço de novo fecha.
 <!-- captura principal: docs/janela.png -->
 
 - Imagens nos formatos que o GNOME entende: PNG, JPEG, WebP, AVIF, HEIF, SVG, TIFF, GIF e outros
+- PDF com todas as páginas, texto e código com destaque de sintaxe
+- Vídeo e áudio, fontes, arquivos ZIP e TAR com a lista do conteúdo
+- Pastas com o número de itens e o tamanho total
 - Vários arquivos de uma vez, navegando com as setas
 - Nome, tipo, tamanho e data quando não há prévia para o formato
 - Abre no aplicativo padrão com Enter
@@ -39,18 +42,20 @@ Desinstalar: `./instalar.sh --remover`, ou
 
 ### Requisitos
 
-GNOME com Python 3.10+, PyGObject, GTK 4.14+, libadwaita 1.6+ e Glycin 2.
+GNOME com Python 3.10+, PyGObject, GTK 4.14+, libadwaita 1.6+, Glycin 2, Poppler, GtkSourceView 5 e librsvg.
 Testado no Ubuntu 26.04 com GNOME 50 em Wayland.
 
 | Distro          | Dependências |
 | --------------- | ------------ |
-| Ubuntu / Debian | `sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gly-2` |
-| Fedora          | `sudo dnf install python3-gobject gtk4 libadwaita glycin-libs` |
-| Arch            | `sudo pacman -S python-gobject gtk4 libadwaita glycin` |
+| Ubuntu / Debian | `sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gly-2 gir1.2-poppler-0.18 gir1.2-gtksource-5 gir1.2-rsvg-2.0` |
+| Fedora          | `sudo dnf install python3-gobject gtk4 libadwaita glycin-libs poppler-glib gtksourceview5 librsvg2` |
+| Arch            | `sudo pacman -S python-gobject python-cairo gtk4 libadwaita glycin poppler-glib gtksourceview5 librsvg` |
+
+Vídeo e áudio usam o GStreamer do sistema; formatos como H.264 podem precisar dos plugins extras da distro (`gstreamer1.0-libav` no Ubuntu).
 
 ## Limitações
 
-- Por enquanto só imagens têm prévia; os outros arquivos mostram os metadados
+- Documentos do Office, RAR e 7z ainda mostram só os metadados
 - Só arquivos locais
 - Ocupa o lugar do Sushi (`gnome-sushi`); com o Unveil instalado, o Espaço abre o Unveil
 - A integração usa uma interface interna do Nautilus, testada no GNOME 50; se uma versão futura mudar, o menu Scripts → Unveil continua funcionando

@@ -6,7 +6,7 @@ gi.require_version("GdkWayland", "4.0")
 from gi.repository import Adw, Gdk, GdkWayland, Gio, GLib, Gtk
 
 from unveil.core.controller import Controller
-from unveil.providers.image import ImagePreview
+from unveil.core.model import Card
 
 ARROWS = {
     Gdk.KEY_Left: Gtk.DirectionType.LEFT,
@@ -57,7 +57,7 @@ class Window(Adw.ApplicationWindow):
         header.pack_end(fullscreen)
         header.pack_end(self._open)
 
-        self._picture = Gtk.Picture(content_fit=Gtk.ContentFit.SCALE_DOWN, can_shrink=True)
+        self._content = Adw.Bin()
         self._status = Adw.StatusPage()
         self._stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
                                 transition_duration=120)
@@ -65,7 +65,7 @@ class Window(Adw.ApplicationWindow):
         self._stack.add_named(Adw.Spinner(width_request=32, height_request=32,
                                           halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER),
                               "loading")
-        self._stack.add_named(self._picture, "image")
+        self._stack.add_named(self._content, "content")
         self._stack.add_named(self._card(), "card")
         self._stack.add_named(self._status, "status")
 
@@ -87,6 +87,7 @@ class Window(Adw.ApplicationWindow):
         keys.connect("key-pressed", self._key_pressed)
         self.add_controller(keys)
         self.connect("close-request", self._close_request)
+        self.connect("unmap", lambda _: self._clear_content())
 
     def show_files(self, files, navigate=None):
         """navigate(direction) replaces local navigation, e.g. to move the selection in Nautilus."""
@@ -179,7 +180,7 @@ class Window(Adw.ApplicationWindow):
         self._next.set_sensitive(index < count - 1)
         self._cancel_spinner()
         self._stack.set_visible_child_name("blank")
-        self._picture.set_paintable(None)
+        self._clear_content()
         # Only show the spinner when loading is slow enough to be noticed.
         self._spinner = GLib.timeout_add(150, self._show_spinner)
 
@@ -206,13 +207,23 @@ class Window(Adw.ApplicationWindow):
 
     def loaded(self, info, content):
         self._cancel_spinner()
-        if isinstance(content, ImagePreview):
-            self._picture.set_paintable(content.texture)
-            self._stack.set_visible_child_name("image")
-            self._fit(content.width, content.height)
-            self._present_pending()
-        else:
+        if content is None:
             self._show_card(info, None)
+        elif isinstance(content, Card):
+            self._show_card(info, None, content.lines)
+        else:
+            self._content.set_child(content.widget(self._fit))
+            self._stack.set_visible_child_name("content")
+            self._fit(*content.size)
+            self._present_pending()
+
+    def _clear_content(self):
+        child = self._content.get_child()
+        # Media keeps playing while its stream is referenced; stop it before dropping.
+        stream = getattr(child, "stream", None)
+        if stream:
+            stream.pause()
+        self._content.set_child(None)
 
     def failed(self, info, error):
         self._cancel_spinner()
@@ -226,8 +237,8 @@ class Window(Adw.ApplicationWindow):
         self._fit(*CARD_SIZE)
         self._present_pending()
 
-    def _show_card(self, info, message):
-        lines = [info.summary()]
+    def _show_card(self, info, message, extra=()):
+        lines = [info.summary(), *extra]
         if info.modified:
             lines.append("Modificado em " + info.modified.to_local().format("%x %H:%M"))
         if message:

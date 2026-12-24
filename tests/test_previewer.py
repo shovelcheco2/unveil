@@ -53,9 +53,9 @@ def bus(wait):
     daemon.wait()
 
 
-def call(client, wait, method, params=None):
+def call(client, wait, method, params=None, interface=previewer.INTERFACE):
     results = []
-    client.call(previewer.NAME, previewer.PATH, previewer.INTERFACE, method, params, None,
+    client.call(previewer.NAME, previewer.PATH, interface, method, params, None,
                 Gio.DBusCallFlags.NONE, -1, None,
                 lambda c, r: results.append(c.call_finish(r)))
     wait(lambda: results)
@@ -113,3 +113,15 @@ def test_arrow_emits_selection_event_as_nautilus_reads_it(bus, wait):
     wait(lambda: received)
     assert received[0].get_type_string() == "(u)"
     assert received[0].unpack() == (5,)
+
+
+def test_desktop_icons_open_and_close_through_legacy_interface(bus, wait):
+    client, target = bus
+    params = GLib.Variant("(sib)", ("file:///tmp/a.png", 0, True))
+    call(client, wait, "ShowFile", params, previewer.LEGACY_INTERFACE)
+    assert target.calls == [("show", "file:///tmp/a.png", "", "")]
+    assert target.navigate is None
+    assert visible(client, wait)
+
+    call(client, wait, "ShowFile", params, previewer.LEGACY_INTERFACE)
+    assert target.calls[-1] == ("close",)

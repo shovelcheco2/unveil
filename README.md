@@ -90,6 +90,7 @@ dos plugins extras da distro (`gstreamer1.0-libav` no Ubuntu).
 - Documentos do Office protegidos por senha não abrem
 - RAR e 7z com os nomes dos arquivos protegidos por senha não abrem
 - Só arquivos locais
+- Na área de trabalho do Ubuntu, as setas não mudam o arquivo com a prévia aberta
 - O Unveil ocupa o lugar do Sushi (`gnome-sushi`), a prévia padrão do GNOME. Foi testado sem o Sushi instalado
 - A tecla Espaço usa uma interface interna do Nautilus, testada no GNOME 50. Se uma versão futura mudar, o menu Scripts → Unveil continua funcionando
 - Fica rodando em segundo plano para a prévia abrir na hora, com 70 a 140 MB de memória
@@ -103,6 +104,11 @@ seleção no Nautilus e a prévia acompanha.
 
 Para ver vários arquivos de uma vez, selecione-os, clique com o botão direito e
 escolha **Scripts → Unveil**.
+
+### Na área de trabalho
+
+No Ubuntu, o **Espaço** também funciona com os ícones da área de trabalho
+(extensão Desktop Icons NG).
 
 ### No terminal
 
